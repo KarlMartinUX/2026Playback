@@ -348,6 +348,13 @@ button.awards-tile::after{content:"↗";position:absolute;right:.7rem;bottom:.7r
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @media(max-width:700px){#s3.lt{height:980vh}.ltp{grid-template-rows:auto minmax(0,1fr);gap:28px;padding:10vh 6vw 4vh}}
 @media(prefers-reduced-motion:reduce){.ltv.ov{overflow-y:auto;-webkit-mask-image:none;mask-image:none}#s3.lt{height:auto}}
+
+.music{position:fixed;left:4vw;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:.55rem;min-height:40px;padding:0 14px 0 12px;border:1px solid currentColor;border-radius:999px;background:rgba(128,128,128,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:inherit;font:inherit;font-size:12px;font-weight:500;letter-spacing:.01em;cursor:pointer;opacity:.75;transition:opacity .3s}
+.music:hover,.music:focus-visible,.music.is-on{opacity:1}.music:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.music-bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px}.music-bars i{display:block;width:2px;height:4px;background:currentColor;border-radius:1px}
+.music.is-on .music-bars i{animation:music-eq 1s ease-in-out infinite}.music.is-on .music-bars i:nth-child(2){animation-delay:-.35s}.music.is-on .music-bars i:nth-child(3){animation-delay:-.6s}.music.is-on .music-bars i:nth-child(4){animation-delay:-.15s}
+@keyframes music-eq{0%,100%{height:3px}50%{height:12px}}
+@media(prefers-reduced-motion:reduce){.music.is-on .music-bars i{animation:none;height:8px}}
 </style></head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -433,7 +440,7 @@ let em=false,k=0;const ps=MSG.map((pt,pi)=>h`<p className=${'lm'+(pt.length<50?'
  return h`<span key=${i}><span className=${'wd2'+(cur?' em':'')}>${[...w.replace(/\*/g,'')].map(ch=>{const j=k++;return h`<span className="lc" key=${j} ref=${el=>cs.current[j]=el}>${ch}</span>`})}</span>${' '}</span>`})}</p>`);
 return h`<section id="s3" className="lt" ref=${r}><div className="ltp"><aside className="lab"><h2 className="it">A note from Kellie</h2><span className="tag">Senior Director</span><img className="kellie-headshot" src="./kellie.jpg" width="48" height="48" alt="Kellie Boyle"/></aside>
 <div className="ltv" ref=${vw}><div className="ltx" ref=${tx}><div className="sr-only">${MSG.map((pt,i)=>h`<p key=${i}>${pt.replace(/\*/g,'')}</p>`)}</div><div aria-hidden="true">${ps}</div>
-<div className="sg" ref=${sg}><svg ref=${sig} viewBox="0 0 440 130" role="img" aria-label="Kellie Boyle signature"><text className="signature" x="4" y="76">Kellie Boyle</text></svg></div></div></div></div></section>`}
+<div className="sg" ref=${sg}><svg ref=${sig} viewBox="0 0 440 130" role="img" aria-label="Kellie signature"><text className="signature" x="4" y="76">Kellie</text></svg></div></div></div></div></section>`}
 
 const PROJECT_GALLERIES={
  fesilty:[{src:'Screenshot%202026-12-17%20at%2017.35.41.png',alt:'Fesilty website homepage'},{src:'Fesilty%201.jpeg',alt:'Fesilty promotional banner'},{src:'Fesilty%202.jpeg',alt:'Fesilty congress booth promotion'}],
@@ -731,6 +738,38 @@ function Awards(){const r=useRef(),gallery=useRef(),trophy=useRef(),closeButton=
   `,document.body)}
  </section>`
 }
+
+const LOFI=(()=>{let ctx,out,timer,step=0,next=0,playing=false,noise;const BPM=72,SPB=60/BPM/4;
+ const mtof=m=>440*Math.pow(2,(m-69)/12);
+ const CH=[[53,57,60,64,67],[52,55,59,62],[50,53,57,60,64],[48,52,55,59,62]];
+ const env=(g,t,a,peak,d,sus,r)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(Math.max(sus,.0001),t+a+d);g.gain.exponentialRampToValueAtTime(.0001,t+a+d+r)};
+ const keys=(m,t,dur,v)=>{[[0,'triangle',1],[7,'sine',.5]].forEach(([det,type,lvl])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=mtof(m);o.detune.value=det+(Math.random()*6-3);o.connect(g);g.connect(out.keys);env(g,t,.02,v*lvl,.6,v*lvl*.35,dur);o.start(t);o.stop(t+dur+.8)})};
+ const bass=(m,t,dur)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=mtof(m-12);o.connect(g);g.connect(out.bus);env(g,t,.01,.32,.25,.18,dur);o.start(t);o.stop(t+dur+.6)};
+ const kick=t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);o.connect(g);g.connect(out.bus);g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.start(t);o.stop(t+.4)};
+ const hit=(t,f,q,lvl,dec,type)=>{const n=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();n.buffer=noise;n.playbackRate.value=.9+Math.random()*.2;fl.type=type;fl.frequency.value=f;fl.Q.value=q;n.connect(fl);fl.connect(g);g.connect(out.bus);g.gain.setValueAtTime(lvl,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);n.start(t,Math.random());n.stop(t+dec+.05)};
+ const tick=()=>{while(next<ctx.currentTime+.15){const i=step%64,bar=Math.floor(i/16),b=i%16,sw=b%2?SPB*.28:0,t=next+sw,ch=CH[bar];
+   if(b===0){ch.forEach((m,k)=>keys(m,t+k*.012,SPB*14,.07));bass(ch[0],t,SPB*6)}
+   if(b===10)bass(ch[0]+(bar%2?7:0),t,SPB*4);
+   if(b===0||b===7||b===10&&bar%2)kick(t);
+   if(b===4||b===12){hit(t,1800,.7,.22,.18,'bandpass');hit(t,5200,1,.05,.08,'highpass')}
+   if(b%2===0)hit(t,7500,1,b%4?.035:.06,.05,'highpass');
+   if((b===6||b===14)&&Math.random()<.45){const m=ch[Math.floor(Math.random()*ch.length)]+12;keys(m,t,SPB*3,.05)}
+   next+=SPB;step++}};
+ const init=()=>{ctx=new (window.AudioContext||window.webkitAudioContext)();
+  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const master=ctx.createGain(),lp=ctx.createBiquadFilter(),comp=ctx.createDynamicsCompressor(),keysBus=ctx.createGain(),keysLp=ctx.createBiquadFilter(),wob=ctx.createOscillator(),wobG=ctx.createGain(),bus=ctx.createGain();
+  master.gain.value=0;lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.4;keysLp.type='lowpass';keysLp.frequency.value=1700;
+  wob.frequency.value=.25;wobG.gain.value=350;wob.connect(wobG);wobG.connect(keysLp.frequency);wob.start();
+  keysBus.connect(keysLp);keysLp.connect(bus);bus.connect(lp);lp.connect(comp);comp.connect(master);master.connect(ctx.destination);
+  const crk=ctx.createBufferSource(),cb=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<cd.length;i++)cd[i]=(Math.random()*2-1)*.012+(Math.random()<.0004?(Math.random()*2-1)*.5:0);
+  const cf=ctx.createBiquadFilter();cf.type='highpass';cf.frequency.value=900;crk.buffer=cb;crk.loop=true;crk.connect(cf);cf.connect(master);crk.start();
+  out={master,keys:keysBus,bus}};
+ return{get on(){return playing},
+  play(){if(!ctx)init();ctx.resume();playing=true;next=ctx.currentTime+.08;step=0;clearInterval(timer);timer=setInterval(tick,25);tick();const g=out.master.gain;g.cancelScheduledValues(ctx.currentTime);g.setValueAtTime(g.value,ctx.currentTime);g.linearRampToValueAtTime(.5,ctx.currentTime+2.5)},
+  stop(){if(!ctx)return;playing=false;const g=out.master.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.8);clearInterval(timer);setTimeout(()=>{if(!playing)ctx.suspend()},900)}}})();
+function Music(){const [on,setOn]=useState(false);
+ useEffect(()=>{const vis=()=>{if(document.hidden&&LOFI.on){LOFI.stop();setOn(false)}};document.addEventListener('visibilitychange',vis);return()=>document.removeEventListener('visibilitychange',vis)},[]);
+ return h`<button type="button" className=${'music'+(on?' is-on':'')} aria-pressed=${on} aria-label=${on?'Pause background music':'Play background music'} onClick=${()=>{on?LOFI.stop():LOFI.play();setOn(!on)}}><span className="music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span className="music-label">${on?'Lofi on':'Play lofi'}</span></button>`}
 function App(){const [d,setD]=useState(null),[active,setActive]=useState('s1'),navTransition=useRef(),navSection=useRef(),navLeaving=useRef();
 useEffect(()=>{if(!RM&&window.Lenis){L=new Lenis({lerp:.085,wheelMultiplier:.95});L.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>L.raf(t*1000));gsap.ticker.lagSmoothing(0)}
  SEC.forEach(([id,,,bg,fg])=>ScrollTrigger.create({trigger:'#'+id,start:'top 55%',end:'bottom 55%',onToggle:s=>s.isActive&&gsap.to(document.body,{backgroundColor:bg,color:fg,duration:1.1,ease:'power2.inOut',overwrite:true})}));
@@ -741,7 +780,7 @@ const go=(e,id)=>{e.preventDefault();navTransition.current?.kill();if(navSection
  const jump=()=>{L?L.scrollTo(y,{immediate:true}):window.scrollTo({top:y,behavior:'instant'});ScrollTrigger.update();if(id==='s2')numbers.getTween()?.progress(1);const [, , ,bg,fg]=SEC.find(s=>s[0]===id);gsap.killTweensOf(document.body,'backgroundColor,color');gsap.set(document.body,{backgroundColor:bg,color:fg});if(!RM)gsap.set(section,{translate:translate(1)})};
  navSection.current=section;navLeaving.current=leaving;if(RM){jump();return}navTransition.current=gsap.timeline().to(main,{opacity:0,duration:.32,ease:'power2.in'},0).to(leaving,{translate:translate(-.5),duration:.32,ease:'power2.in',clearProps:'translate'},0).call(jump).to(main,{opacity:1,duration:.55,ease:'power2.out',clearProps:'opacity'}).to(section,{translate:'0px 0px',duration:.8,ease:'power3.out',clearProps:'translate'},'<')};
 return h`<main><nav className=${active==='s2'?'on-blue':''} aria-label="Section navigation"><a className=${'brand'+(active==='s1'?' is-hidden':'')} href="#s1" onClick=${e=>go(e,'s1')} style=${{fontWeight:600,letterSpacing:'-.03em',fontSize:'1rem'}}>DCx Playback 2026</a><div className="section-nav">${SEC.map((s,i)=>h`<a key=${s[0]} href=${'#'+s[0]} style=${{top:(i*44)+'px'}} aria-label=${s[1]+' '+s[2]} aria-current=${active===s[0]?'location':undefined} onClick=${e=>go(e,s[0])}><span className="nav-label" aria-hidden="true"><b>${s[1]}</b><span>${s[2]}</span></span><span className="nav-dot" aria-hidden="true"></span></a>`)}</div></nav>
-<${Hero} active=${active}/><${Numbers}/><${Note}/><${Projects} open=${(i,el)=>setD({i,el,rect:el.querySelector('.cov').getBoundingClientRect()})}/><${Moments}/><${Feed}/><${Awards}/>
+<${Music}/><${Hero} active=${active}/><${Numbers}/><${Note}/><${Projects} open=${(i,el)=>setD({i,el,rect:el.querySelector('.cov').getBoundingClientRect()})}/><${Moments}/><${Feed}/><${Awards}/>
 ${d&&h`<${Detail} d=${d} done=${()=>{setD(null);if(window.PCOPEN&&L)L.stop()}}/>`}</main>`}
 ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
 </script></body></html>
